@@ -191,3 +191,4 @@ assets/images/
 outputs
 test_images
 weights/
+test_images_output/
