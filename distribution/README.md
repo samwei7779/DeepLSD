@@ -27,22 +27,30 @@ The build requirements install a Python-version-compatible pybind11 release;
 the build does not depend on fetching a git submodule. No platform-specific
 compiled extension is included.
 
-## Run / smoke test
+## Run / smoke tests
 
-The bundled demo is also the distribution's end-to-end smoke test. From this
-directory, run:
+From this directory, run the DeepLSD detector:
 
 ```bash
 python demo_inference.py
 ```
 
+For traditional LSD detection using `pytlsd`, run:
+
+```bash
+python demo_pytlsd.py
+```
+
 By default, the demo reads images recursively from `test_images/`, loads
-`weights/deeplsd_wireframe.tar`, and writes visualizations to
-`test_images_output/`. Add images under `test_images/` to process them.
+`weights/deeplsd_wireframe.tar` for DeepLSD inference, and writes the
+original-resolution line overlays to `test_images_output/`. The `demo_pytlsd.py`
+script uses only the traditional LSD detector. Add images under `test_images/`
+to process them.
 
 ## Included content
 
 - `demo_inference.py`: inference and visualization demo.
+- `demo_pytlsd.py`: traditional LSD inference demo using `pytlsd`.
 - `deeplsd/`: complete DeepLSD Python source package and configuration files.
 - `weights/deeplsd_wireframe.tar`: pretrained model checkpoint.
 - `test_images/`: sample input image.

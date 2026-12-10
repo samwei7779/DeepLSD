@@ -18,10 +18,10 @@ pip3 install .
 
 ## Execution test
 
-The distribution uses its DeepLSD inference demo as the smoke test. From this
+The distribution's traditional-LSD demo exercises this extension. From this
 README's directory, run:
 
 ```
 cd ../..
-python3 demo_inference.py
+python3 demo_pytlsd.py
 ```
