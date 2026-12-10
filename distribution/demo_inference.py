@@ -3,13 +3,9 @@ import warnings
 
 import numpy as np
 import cv2
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import torch
 
 from deeplsd.models.deeplsd_inference import DeepLSD
-from deeplsd.geometry.viz_2d import plot_images, plot_lines
 
 
 ROOT_DIR = Path(__file__).resolve().parent
@@ -56,25 +52,10 @@ for image_path in image_paths:
     image_output_dir.mkdir(parents=True, exist_ok=True)
     output_prefix = image_path.name
 
-    plot_images([img], ['Original'], cmaps='gray')
-    fig = plt.gcf()
-    original_plot_path = image_output_dir / f'{output_prefix}_original.png'
-    fig.savefig(original_plot_path, bbox_inches='tight')
-    plt.close(fig)
-    print(f'Saved original image plot to {original_plot_path}')
-
     inputs = {'image': torch.tensor(gray_img, dtype=torch.float, device=device)[None, None] / 255.}
     with torch.no_grad():
         out = net(inputs)
         pred_lines = out['lines'][0]
-
-    plot_images([img], ['DeepLSD lines'], cmaps='gray')
-    plot_lines([pred_lines], indices=range(1))
-    fig = plt.gcf()
-    lines_plot_path = image_output_dir / f'{output_prefix}_lines_plot.png'
-    fig.savefig(lines_plot_path, bbox_inches='tight')
-    plt.close(fig)
-    print(f'Saved line detection plot to {lines_plot_path}')
 
     lines_to_draw = pred_lines.detach().cpu().numpy() if torch.is_tensor(pred_lines) else np.asarray(pred_lines)
     overlay_img = img.copy()
