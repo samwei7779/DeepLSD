@@ -31,9 +31,23 @@ conf = {
         'grad_nfa': True,  # If True, use the image gradient and the NFA score of LSD to further threshold lines. We recommand using it for easy images, but to turn it off for challenging images (e.g. night, foggy, blurry images)
     }
 }
-y_axis_position = 0.2
+y_axis_position = 0.1
 sub_height = 50
 line_min_vertical_span_ratio = 0.95
+line_dedup_threshold = 5
+
+
+def remove_duplicate_lines(lines, threshold):
+    unique_lines = []
+    for line in lines:
+        duplicate = any(
+            np.all(np.linalg.norm(line - kept, axis=1) <= threshold)
+            or np.all(np.linalg.norm(line - kept[::-1], axis=1) <= threshold)
+            for kept in unique_lines
+        )
+        if not duplicate:
+            unique_lines.append(line)
+    return np.asarray(unique_lines, dtype=lines.dtype).reshape(-1, 2, 2)
 
 # Load the model
 ckpt = ROOT_DIR / 'weights/deeplsd_wireframe.tar'
@@ -68,6 +82,7 @@ for image_path in image_paths:
     lines_to_draw = lines_to_draw[
         vertical_span >= inference_img.shape[0] * line_min_vertical_span_ratio
     ]
+    lines_to_draw = remove_duplicate_lines(lines_to_draw, line_dedup_threshold)
     overlay_img = img.copy()
     line_thickness = max(1, round(img.shape[1] / 900))
     for line in lines_to_draw:
