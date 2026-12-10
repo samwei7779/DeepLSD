@@ -78,7 +78,6 @@ for image_path in image_paths:
     relative_parent = image_path.parent.relative_to(input_dir)
     image_output_dir = output_dir / relative_parent
     image_output_dir.mkdir(parents=True, exist_ok=True)
-    output_prefix = image_path.name
 
     candidate_results = []
     for candidate_y_axis_position in y_axis_positions:
@@ -101,8 +100,8 @@ for image_path in image_paths:
         lines_to_draw = lines_to_draw[
             vertical_span >= inference_img.shape[0] * line_min_vertical_span_ratio
         ]
-        lines_to_draw = remove_duplicate_lines(lines_to_draw, line_dedup_threshold)
         score = x_distribution_score(lines_to_draw, gray_img.shape[1])
+        lines_to_draw = remove_duplicate_lines(lines_to_draw, line_dedup_threshold)
         candidate_results.append((
             score,
             -len(lines_to_draw),
@@ -149,7 +148,7 @@ for image_path in image_paths:
         overlay_img, line_count_text, (text_x, text_y), font, font_scale,
         (255, 255, 0), font_thickness, cv2.LINE_AA)
 
-    output_path = image_output_dir / f'{output_prefix}_deeplsd_lines.jpg'
+    output_path = image_output_dir / f'{len(lines_to_draw)}_{image_path.stem}.jpg'
     if not cv2.imwrite(str(output_path), cv2.cvtColor(overlay_img, cv2.COLOR_RGB2BGR)):
         raise OSError(f'Unable to save rendered image to {output_path}')
     print(f'Saved original-resolution overlay to {output_path} ({img.shape[1]} x {img.shape[0]})')
