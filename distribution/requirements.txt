@@ -1,0 +1,9 @@
+torch>=1.12
+numpy
+opencv-python
+matplotlib
+seaborn
+flow_vis
+scipy
+scikit-image
+omegaconf
