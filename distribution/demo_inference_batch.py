@@ -1,3 +1,4 @@
+from collections import Counter
 from pathlib import Path
 import warnings
 
@@ -32,10 +33,9 @@ conf = {
     }
 }
 y_axis_positions = (0.1, 0.15, 0.2, 0.25, 0.3, 0.35)
-sub_height = 64
+sub_height = 50
 line_min_vertical_span_ratio = 0.95
 line_dedup_threshold = 4
-
 
 def remove_duplicate_lines(lines, threshold):
     unique_lines = []
@@ -67,6 +67,7 @@ net = DeepLSD(conf)
 net.load_state_dict(ckpt['model'])
 net = net.to(device).eval()
 
+line_count_frequencies = Counter()
 for image_path in image_paths:
     img_bgr = cv2.imread(str(image_path))
     if img_bgr is None:
@@ -100,8 +101,8 @@ for image_path in image_paths:
         lines_to_draw = lines_to_draw[
             vertical_span >= inference_img.shape[0] * line_min_vertical_span_ratio
         ]
-        score = x_distribution_score(lines_to_draw, gray_img.shape[1])
         lines_to_draw = remove_duplicate_lines(lines_to_draw, line_dedup_threshold)
+        score = x_distribution_score(lines_to_draw, gray_img.shape[1])
         candidate_results.append((
             score,
             -len(lines_to_draw),
@@ -151,8 +152,13 @@ for image_path in image_paths:
     output_path = image_output_dir / f'{len(lines_to_draw)}_{image_path.stem}.jpg'
     if not cv2.imwrite(str(output_path), cv2.cvtColor(overlay_img, cv2.COLOR_RGB2BGR)):
         raise OSError(f'Unable to save rendered image to {output_path}')
+    line_count_frequencies[len(lines_to_draw)] += 1
     print(f'Saved original-resolution overlay to {output_path} ({img.shape[1]} x {img.shape[0]})')
     print(
         f'Selected y_axis_position: {selected_y_axis_position:.2f}; '
         f'filtered line count: {len(lines_to_draw)}'
     )
+
+print('Final line-count statistics:')
+for line_count, image_count in sorted(line_count_frequencies.items()):
+    print(f'{line_count}有{image_count}个')
