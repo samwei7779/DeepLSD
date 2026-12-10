@@ -31,6 +31,9 @@ conf = {
         'grad_nfa': True,  # If True, use the image gradient and the NFA score of LSD to further threshold lines. We recommand using it for easy images, but to turn it off for challenging images (e.g. night, foggy, blurry images)
     }
 }
+y_axis_position = 0.2
+sub_height = 50
+line_min_vertical_span_ratio = 0.95
 
 # Load the model
 ckpt = ROOT_DIR / 'weights/deeplsd_wireframe.tar'
@@ -47,8 +50,8 @@ for image_path in image_paths:
 
     img = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
     gray_img = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY)
-    crop_y_start = int(0.1 * gray_img.shape[0])
-    inference_img = gray_img[crop_y_start:crop_y_start + 50, :]
+    crop_y_start = int(y_axis_position * gray_img.shape[0])
+    inference_img = gray_img[crop_y_start:crop_y_start + sub_height, :]
     relative_parent = image_path.parent.relative_to(input_dir)
     image_output_dir = output_dir / relative_parent
     image_output_dir.mkdir(parents=True, exist_ok=True)
@@ -60,6 +63,11 @@ for image_path in image_paths:
         pred_lines = out['lines'][0]
 
     lines_to_draw = pred_lines.detach().cpu().numpy() if torch.is_tensor(pred_lines) else np.asarray(pred_lines)
+    endpoint_y = lines_to_draw[:, :, 1]
+    vertical_span = np.abs(endpoint_y[:, 0] - endpoint_y[:, 1])
+    lines_to_draw = lines_to_draw[
+        vertical_span >= inference_img.shape[0] * line_min_vertical_span_ratio
+    ]
     overlay_img = img.copy()
     line_thickness = max(1, round(img.shape[1] / 900))
     for line in lines_to_draw:
@@ -69,8 +77,27 @@ for image_path in image_paths:
         cv2.circle(overlay_img, start, line_thickness * 2, (0, 255, 255), -1, cv2.LINE_AA)
         cv2.circle(overlay_img, end, line_thickness * 2, (0, 255, 255), -1, cv2.LINE_AA)
 
-    output_path = image_output_dir / f'{output_prefix}_deeplsd_lines.png'
+    line_count_text = f'lines: {len(lines_to_draw)}'
+    font = cv2.FONT_HERSHEY_SIMPLEX
+    font_scale = max(0.3, min(0.8, img.shape[1] / 800))
+    font_thickness = max(1, round(font_scale * 2))
+    (text_width, text_height), baseline = cv2.getTextSize(
+        line_count_text, font, font_scale, font_thickness)
+    margin = max(4, round(img.shape[1] / 100))
+    text_x = max(0, img.shape[1] - text_width - margin)
+    text_y = crop_y_start + (
+        inference_img.shape[0] + text_height - baseline
+    ) // 2
+    text_y = min(max(text_height, text_y), img.shape[0] - baseline)
+    cv2.putText(
+        overlay_img, line_count_text, (text_x, text_y), font, font_scale,
+        (0, 0, 0), font_thickness + 2, cv2.LINE_AA)
+    cv2.putText(
+        overlay_img, line_count_text, (text_x, text_y), font, font_scale,
+        (255, 255, 0), font_thickness, cv2.LINE_AA)
+
+    output_path = image_output_dir / f'{output_prefix}_deeplsd_lines.jpg'
     if not cv2.imwrite(str(output_path), cv2.cvtColor(overlay_img, cv2.COLOR_RGB2BGR)):
         raise OSError(f'Unable to save rendered image to {output_path}')
     print(f'Saved original-resolution overlay to {output_path} ({img.shape[1]} x {img.shape[0]})')
-    print(pred_lines.shape)
+    print(f'Filtered line count: {len(lines_to_draw)}')
