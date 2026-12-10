@@ -25,7 +25,7 @@ device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 conf = {
     'detect_lines': True,  # Whether to detect lines or only DF/AF
     'line_detection_params': {
-        'merge': False,  # Whether to merge close-by lines
+        'merge': True,  # Whether to merge close-by lines
         'filtering': True,  # Whether to filter out lines based on the DF/AF. Use 'strict' to get an even stricter filtering
         'grad_thresh': 3,
         'grad_nfa': True,  # If True, use the image gradient and the NFA score of LSD to further threshold lines. We recommand using it for easy images, but to turn it off for challenging images (e.g. night, foggy, blurry images)
