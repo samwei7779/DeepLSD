@@ -31,10 +31,10 @@ conf = {
         'grad_nfa': True,  # If True, use the image gradient and the NFA score of LSD to further threshold lines. We recommand using it for easy images, but to turn it off for challenging images (e.g. night, foggy, blurry images)
     }
 }
-y_axis_position = 0.1
-sub_height = 50
+y_axis_position = 0.15
+sub_height = 64
 line_min_vertical_span_ratio = 0.95
-line_dedup_threshold = 5
+line_dedup_threshold = 2
 
 
 def remove_duplicate_lines(lines, threshold):
